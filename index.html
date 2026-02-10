@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HemoCare Connect | PwH Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom Animations & Transitions */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .status-pulse { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+
+        /* Hide scrollbar for clean UI */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- ================= AUTHENTICATION VIEW ================= -->
+    <div id="auth-view" class="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6 transition-all duration-500">
+        <div class="mb-8 text-center">
+            <div class="w-20 h-20 bg-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-200">
+                <i class="fas fa-heartbeat text-3xl text-white"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900">HemoCare Connect</h1>
+            <p class="text-gray-500 text-sm mt-1">Secure Patient Portal</p>
+        </div>
+
+        <div class="w-full max-w-sm space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">PwH ID / Registration No.</label>
+                <input type="text" id="reg-id" placeholder="Ex: PWH-2024-001" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition" value="PWH-TEST-01">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Access PIN</label>
+                <input type="password" id="pin" placeholder="Enter PIN" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition" value="1234">
+            </div>
+            <button onclick="login()" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-lg shadow-md transition transform active:scale-95">
+                Access Portal
+            </button>
+            <p id="login-error" class="text-red-500 text-sm text-center hidden">Invalid Credentials</p>
+        </div>
+        
+        <div class="mt-8 text-xs text-gray-400 text-center">
+            <p><i class="fas fa-lock mr-1"></i> Data is encrypted locally</p>
+        </div>
+    </div>
+
+    <!-- ================= MAIN APP LAYOUT (Hidden by default) ================= -->
+    <div id="app-view" class="hidden flex-col h-full w-full max-w-md mx-auto bg-gray-50 shadow-2xl relative">
+        
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-100 px-4 py-3 flex justify-between items-center sticky top-0 z-20">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center text-red-600">
+                    <i class="fas fa-droplet"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-gray-800 text-sm leading-tight">HemoCare</h2>
+                    <span class="text-xs text-green-600 flex items-center gap-1">
+                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Online
+                    </span>
+                </div>
+            </div>
+            <button class="bg-red-50 text-red-600 px-3 py-1.5 rounded-full text-xs font-bold border border-red-100 hover:bg-red-100 transition" onclick="alert('Initiating Emergency Protocol... Calling Chapter Head.')">
+                <i class="fas fa-phone-alt mr-1"></i> SOS
+            </button>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <main id="main-content" class="flex-1 overflow-y-auto p-4 pb-24 no-scrollbar">
+            
+            <!-- VIEW: DASHBOARD (FACTOR STATUS) -->
+            <div id="view-dashboard" class="space-y-6 fade-in">
+                <!-- Status Banner -->
+                <div class="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute right-0 top-0 opacity-10 transform translate-x-2 -translate-y-2">
+                        <i class="fas fa-hospital text-9xl"></i>
+                    </div>
+                    <p class="text-blue-100 text-xs uppercase tracking-wider font-semibold mb-1">Your Chapter</p>
+                    <h2 class="text-xl font-bold mb-4">City Central Hemophilia Chapter</h2>
+                    <div class="flex gap-4">
+                        <div>
+                            <p class="text-2xl font-bold">24</p>
+                            <p class="text-xs text-blue-200">Members Active</p>
+                        </div>
+                        <div class="w-px bg-blue-500/50"></div>
+                        <div>
+                            <p class="text-2xl font-bold">Open</p>
+                            <p class="text-xs text-blue-200">Status</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Factor Availability -->
+                <div>
+                    <h3 class="text-gray-800 font-bold mb-3 flex items-center justify-between">
+                        Factor Availability
+                        <span class="text-xs font-normal text-gray-500">Updated: 10 mins ago</span>
+                    </h3>
+                    <div class="grid grid-cols-1 gap-3">
+                        <!-- Item 1 -->
+                        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center font-bold text-sm">VIII</div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Factor VIII (500 IU)</h4>
+                                    <p class="text-xs text-gray-500">Stock: <span class="text-green-600 font-semibold">High Availability</span></p>
+                                </div>
+                            </div>
+                            <button class="text-gray-400 hover:text-blue-600"><i class="fas fa-info-circle"></i></button>
+                        </div>
+                        <!-- Item 2 -->
+                        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center font-bold text-sm">IX</div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Factor IX (1000 IU)</h4>
+                                    <p class="text-xs text-gray-500">Stock: <span class="text-yellow-600 font-semibold">Limited Stock</span></p>
+                                </div>
+                            </div>
+                            <button class="text-gray-400 hover:text-blue-600"><i class="fas fa-info-circle"></i></button>
+                        </div>
+                        <!-- Item 3 -->
+                        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between opacity-75">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm">FEI</div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">FEIBA (Ant-Inhib)</h4>
+                                    <p class="text-xs text-gray-500">Stock: <span class="text-red-600 font-semibold">Out of Stock</span></p>
+                                </div>
+                            </div>
+                            <button class="text-gray-400 hover:text-blue-600"><i class="fas fa-info-circle"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: BLEED LOG -->
+            <div id="view-logs" class="hidden space-y-6 fade-in">
+                <div class="flex justify-between items-end">
+                    <h2 class="text-xl font-bold text-gray-800">Bleed Records</h2>
+                    <button onclick="toggleLogForm()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-blue-700 transition">
+                        <i class="fas fa-plus mr-1"></i> New Log
+                    </button>
+                </div>
+
+                <!-- Add Log Form (Hidden by default) -->
+                <div id="log-form" class="hidden bg-white p-5 rounded-xl shadow-lg border border-gray-100 mb-4">
+                    <h3 class="font-bold text-gray-700 mb-3 text-sm">Record New Incident</h3>
+                    <form id="bleedForm" onsubmit="addLog(event)" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-gray-500 block mb-1">Date</label>
+                                <input type="date" id="log-date" required class="w-full text-sm p-2 border rounded bg-gray-50">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 block mb-1">Site</label>
+                                <select id="log-site" class="w-full text-sm p-2 border rounded bg-gray-50">
+                                    <option>Right Knee</option>
+                                    <option>Left Knee</option>
+                                    <option>Right Elbow</option>
+                                    <option>Left Elbow</option>
+                                    <option>Muscle - Thigh</option>
+                                    <option>Muscle - Calf</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 block mb-1">Severity</label>
+                            <div class="flex gap-2">
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="severity" value="Mild" class="peer hidden" checked>
+                                    <div class="text-center text-xs py-2 border rounded hover:bg-gray-50 peer-checked:bg-green-100 peer-checked:text-green-700 peer-checked:border-green-200">Mild</div>
+                                </label>
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="severity" value="Moderate" class="peer hidden">
+                                    <div class="text-center text-xs py-2 border rounded hover:bg-gray-50 peer-checked:bg-yellow-100 peer-checked:text-yellow-700 peer-checked:border-yellow-200">Mod</div>
+                                </label>
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="severity" value="Severe" class="peer hidden">
+                                    <div class="text-center text-xs py-2 border rounded hover:bg-gray-50 peer-checked:bg-red-100 peer-checked:text-red-700 peer-checked:border-red-200">Severe</div>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 block mb-1">Treatment/Infusion</label>
+                            <input type="text" id="log-treatment" placeholder="e.g. 500 IU Factor VIII" class="w-full text-sm p-2 border rounded bg-gray-50">
+                        </div>
+                        <div class="flex gap-2 pt-2">
+                            <button type="button" onclick="toggleLogForm()" class="flex-1 py-2 text-xs text-gray-500 bg-gray-100 rounded hover:bg-gray-200">Cancel</button>
+                            <button type="submit" class="flex-1 py-2 text-xs text-white bg-blue-600 rounded hover:bg-blue-700 font-bold">Save Record</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Logs List -->
+                <div id="logs-container" class="space-y-3 pb-10">
+                    <!-- Logs will be injected here via JS -->
+                    <div class="text-center py-8 text-gray-400 text-sm">
+                        <i class="fas fa-notes-medical text-3xl mb-2 opacity-50"></i>
+                        <p>No records found locally.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: PROFILE -->
+            <div id="view-profile" class="hidden space-y-6 fade-in">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 text-center relative">
+                    <div class="absolute top-4 right-4 bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">Verified</div>
+                    <div class="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 overflow-hidden border-4 border-white shadow-lg">
+                        <img src="https://ui-avatars.com/api/?name=John+Doe&background=0D8ABC&color=fff" alt="Profile" class="w-full h-full object-cover">
+                    </div>
+                    <h2 class="text-xl font-bold text-gray-900">John Doe</h2>
+                    <p class="text-gray-500 text-sm">Hemophilia A - Severe</p>
+                    
+                    <div class="grid grid-cols-2 gap-4 mt-6 text-left">
+                        <div class="bg-gray-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-400 uppercase">Blood Type</p>
+                            <p class="font-bold text-gray-800">O Positive</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-400 uppercase">Weight</p>
+                            <p class="font-bold text-gray-800">72 kg</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-400 uppercase">Inhibitor</p>
+                            <p class="font-bold text-green-600">Negative</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-lg">
+                            <p class="text-xs text-gray-400 uppercase">Reg Date</p>
+                            <p class="font-bold text-gray-800">Jan 2024</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-4 border-b border-gray-50 bg-gray-50">
+                        <h3 class="font-bold text-gray-800">Digital Registration Card</h3>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center gap-3 mb-3">
+                            <i class="fas fa-id-card text-blue-500"></i>
+                            <div>
+                                <p class="text-xs text-gray-400">Chapter ID</p>
+                                <p class="font-mono text-sm font-semibold">CH-NY-29402</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-clinic-medical text-blue-500"></i>
+                            <div>
+                                <p class="text-xs text-gray-400">Treatment Center</p>
+                                <p class="text-sm font-semibold">City General Hospital, Wing 4</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: RESOURCES -->
+            <div id="view-resources" class="hidden space-y-4 fade-in">
+                <h2 class="text-xl font-bold text-gray-800 mb-2">Chapter Resources</h2>
+                
+                <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                    <h3 class="font-bold text-gray-800 mb-2">Physiotherapy Guidelines</h3>
+                    <p class="text-sm text-gray-500 mb-3">Recommended low-impact exercises for joint health.</p>
+                    <button class="text-blue-600 text-sm font-semibold">View PDF <i class="fas fa-chevron-right text-xs ml-1"></i></button>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                    <h3 class="font-bold text-gray-800 mb-2">Travel Letters</h3>
+                    <p class="text-sm text-gray-500 mb-3">Download generic letters for airport security regarding Factor concentrate.</p>
+                    <button class="text-blue-600 text-sm font-semibold">Download <i class="fas fa-download text-xs ml-1"></i></button>
+                </div>
+
+                <div class="mt-6">
+                    <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">Contact Directory</h3>
+                    <ul class="space-y-2">
+                        <li class="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-100">
+                            <span class="text-sm font-medium">Chapter Secretary</span>
+                            <a href="tel:1234567890" class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-green-600"><i class="fas fa-phone"></i></a>
+                        </li>
+                        <li class="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-100">
+                            <span class="text-sm font-medium">Hematology Ward</span>
+                            <a href="tel:1234567890" class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-green-600"><i class="fas fa-phone"></i></a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bg-white border-t border-gray-200 px-4 py-2 sticky bottom-0 z-30 pb-safe">
+            <div class="flex justify-around items-center">
+                <button onclick="switchTab('dashboard')" class="nav-btn active flex flex-col items-center gap-1 p-2 text-blue-600 w-16 transition-colors" data-target="view-dashboard">
+                    <i class="fas fa-home text-xl mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Home</span>
+                </button>
+                
+                <button onclick="switchTab('logs')" class="nav-btn flex flex-col items-center gap-1 p-2 text-gray-400 w-16 hover:text-gray-600 transition-colors" data-target="view-logs">
+                    <i class="fas fa-file-medical text-xl mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Logs</span>
+                </button>
+
+                <div class="relative -top-5">
+                    <button onclick="toggleLogForm(); switchTab('logs')" class="w-12 h-12 bg-red-600 rounded-full text-white shadow-lg flex items-center justify-center transform transition active:scale-95 border-4 border-gray-50">
+                        <i class="fas fa-plus text-lg"></i>
+                    </button>
+                </div>
+
+                <button onclick="switchTab('resources')" class="nav-btn flex flex-col items-center gap-1 p-2 text-gray-400 w-16 hover:text-gray-600 transition-colors" data-target="view-resources">
+                    <i class="fas fa-book-medical text-xl mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Info</span>
+                </button>
+
+                <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-1 p-2 text-gray-400 w-16 hover:text-gray-600 transition-colors" data-target="view-profile">
+                    <i class="fas fa-user-circle text-xl mb-0.5"></i>
+                    <span class="text-[10px] font-medium">Me</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        // State Management
+        let logs = JSON.parse(localStorage.getItem('hemo_logs')) || [];
+
+        // --- AUTHENTICATION ---
+        function login() {
+            const id = document.getElementById('reg-id').value;
+            const pin = document.getElementById('pin').value;
+            const errorMsg = document.getElementById('login-error');
+            const authView = document.getElementById('auth-view');
+            const appView = document.getElementById('app-view');
+
+            // Simple validation for demo purposes
+            if (id && pin.length >= 4) {
+                // Simulate loading
+                errorMsg.classList.add('hidden');
+                
+                // Transition
+                authView.style.opacity = '0';
+                authView.style.transform = 'translateY(-20px)';
+                
+                setTimeout(() => {
+                    authView.classList.add('hidden');
+                    appView.classList.remove('hidden');
+                    appView.classList.add('flex');
+                    renderLogs();
+                }, 400);
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabName) {
+            // Hide all views
+            document.querySelectorAll('[id^="view-"]').forEach(el => {
+                el.classList.add('hidden');
+            });
+            
+            // Show target view
+            const targetId = `view-${tabName}`;
+            const targetEl = document.getElementById(targetId);
+            if(targetEl) targetEl.classList.remove('hidden');
+
+            // Update Nav Icons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isTarget = btn.getAttribute('data-target') === targetId;
+                if(isTarget) {
+                    btn.classList.add('text-blue-600');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('text-blue-600');
+                    btn.classList.add('text-gray-400');
+                }
+            });
+        }
+
+        // --- LOGS FUNCTIONALITY ---
+        function toggleLogForm() {
+            const form = document.getElementById('log-form');
+            form.classList.toggle('hidden');
+            // Set today as default date
+            document.getElementById('log-date').valueAsDate = new Date();
+        }
+
+        function addLog(e) {
+            e.preventDefault();
+            
+            const date = document.getElementById('log-date').value;
+            const site = document.getElementById('log-site').value;
+            const severity = document.querySelector('input[name="severity"]:checked').value;
+            const treatment = document.getElementById('log-treatment').value;
+
+            const newLog = {
+                id: Date.now(),
+                date,
+                site,
+                severity,
+                treatment
+            };
+
+            logs.unshift(newLog); // Add to beginning of array
+            localStorage.setItem('hemo_logs', JSON.stringify(logs));
+            
+            renderLogs();
+            toggleLogForm();
+            e.target.reset();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logs-container');
+            
+            if (logs.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-400 text-sm">
+                        <i class="fas fa-notes-medical text-3xl mb-2 opacity-50"></i>
+                        <p>No records found locally.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = logs.map(log => {
+                let severityColor = 'bg-gray-100 text-gray-600';
+                if(log.severity === 'Severe') severityColor = 'bg-red-100 text-red-600';
+                if(log.severity === 'Moderate') severityColor = 'bg-yellow-100 text-yellow-700';
+                if(log.severity === 'Mild') severityColor = 'bg-green-100 text-green-700';
+
+                return `
+                    <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col gap-2 relative group hover:shadow-md transition">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-bold text-gray-800">${log.site}</h4>
+                                <p class="text-xs text-gray-500">${new Date(log.date).toLocaleDateString()}</p>
+                            </div>
+                            <span class="text-xs px-2 py-1 rounded-full font-bold ${severityColor}">${log.severity}</span>
+                        </div>
+                        <div class="text-sm text-gray-600 mt-1">
+                            <i class="fas fa-syringe text-gray-400 mr-1 text-xs"></i> ${log.treatment || 'No treatment recorded'}
+                        </div>
+                        <button onclick="deleteLog(${log.id})" class="absolute top-4 right-[-40px] group-hover:right-4 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 opacity-0 group-hover:opacity-100 shadow-lg">
+                            <i class="fas fa-trash-alt text-xs"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteLog(id) {
+            if(confirm('Delete this record?')) {
+                logs = logs.filter(log => log.id !== id);
+                localStorage.setItem('hemo_logs', JSON.stringify(logs));
+                renderLogs();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check if already logged in previously (optional feature, currently disabled for security demo)
+            // switchTab('dashboard'); 
+        });
+
+    </script>
+</body>
+</html>
